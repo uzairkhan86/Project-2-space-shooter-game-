@@ -52,6 +52,7 @@ interface Powerup {
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rocketImgRef = useRef<HTMLImageElement | null>(null);
+  const enemyImgRef = useRef<HTMLImageElement | null>(null);
   const [gameState, setGameState] = useState<GameState>('START');
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
@@ -61,6 +62,9 @@ export default function App() {
     const img = new Image();
     img.src = '/rocket.jpg';
     img.onload = () => { rocketImgRef.current = img; };
+    const eimg = new Image();
+    eimg.src = '/enemy.webp';
+    eimg.onload = () => { enemyImgRef.current = eimg; };
   }, []);
 
   // Mutable Game State
@@ -422,16 +426,23 @@ export default function App() {
         s.enemies.forEach(e => {
           ctx.save();
           ctx.translate(e.x, e.y);
-          ctx.fillStyle = e.type === 0 ? '#f0f' : e.type === 1 ? '#ff0' : '#f80';
-          ctx.shadowBlur = 10;
-          ctx.shadowColor = ctx.fillStyle;
-          ctx.beginPath();
-          ctx.moveTo(-15, -10);
-          ctx.lineTo(15, -10);
-          ctx.lineTo(10, 10);
-          ctx.lineTo(-10, 10);
-          ctx.closePath();
-          ctx.fill();
+          if (enemyImgRef.current) {
+            const ew = 56;
+            const eh = 34;
+            ctx.rotate(Math.PI / 2);
+            ctx.drawImage(enemyImgRef.current, -ew / 2, -eh / 2, ew, eh);
+          } else {
+            ctx.fillStyle = e.type === 0 ? '#f0f' : e.type === 1 ? '#ff0' : '#f80';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = ctx.fillStyle;
+            ctx.beginPath();
+            ctx.moveTo(-15, -10);
+            ctx.lineTo(15, -10);
+            ctx.lineTo(10, 10);
+            ctx.lineTo(-10, 10);
+            ctx.closePath();
+            ctx.fill();
+          }
           ctx.restore();
         });
 
