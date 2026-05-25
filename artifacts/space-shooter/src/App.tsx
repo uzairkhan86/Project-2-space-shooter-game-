@@ -83,7 +83,7 @@ export default function App() {
     img.src = '/rocket.png';
     img.onload = () => { rocketImgRef.current = img; };
     const eimg = new Image();
-    eimg.src = '/enemy.webp';
+    eimg.src = '/enemy.png';
     eimg.onload = () => { enemyImgRef.current = eimg; };
   }, []);
 
