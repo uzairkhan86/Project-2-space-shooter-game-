@@ -6,7 +6,7 @@ type GameState = 'START' | 'PLAYING' | 'GAMEOVER';
 interface Star {
   x: number;
   y: number;
-  speed: number;
+  speed: 80 ;
   size: number;
   color: string;
 }
@@ -51,10 +51,17 @@ interface Powerup {
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rocketImgRef = useRef<HTMLImageElement | null>(null);
   const [gameState, setGameState] = useState<GameState>('START');
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
   const [level, setLevel] = useState(1);
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = '/rocket.jpg';
+    img.onload = () => { rocketImgRef.current = img; };
+  }, []);
 
   // Mutable Game State
   const state = useRef({
@@ -392,16 +399,22 @@ export default function App() {
             ctx.stroke();
           }
 
-          ctx.beginPath();
-          ctx.moveTo(0, -20);
-          ctx.lineTo(15, 10);
-          ctx.lineTo(0, 5);
-          ctx.lineTo(-15, 10);
-          ctx.closePath();
-          ctx.fillStyle = '#0ff';
-          ctx.shadowBlur = 10;
-          ctx.shadowColor = '#0ff';
-          ctx.fill();
+          const pw = 48;
+          const ph = 64;
+          if (rocketImgRef.current) {
+            ctx.drawImage(rocketImgRef.current, -pw / 2, -ph / 2, pw, ph);
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(0, -20);
+            ctx.lineTo(15, 10);
+            ctx.lineTo(0, 5);
+            ctx.lineTo(-15, 10);
+            ctx.closePath();
+            ctx.fillStyle = '#0ff';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#0ff';
+            ctx.fill();
+          }
           ctx.restore();
         }
 
@@ -528,4 +541,5 @@ export default function App() {
       )}
     </div>
   );
-}
+} 
+
