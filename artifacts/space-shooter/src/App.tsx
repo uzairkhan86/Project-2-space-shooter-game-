@@ -156,6 +156,33 @@ export default function App() {
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
 
+    const handleTouchStart = (e: TouchEvent) => {
+      e.preventDefault();
+      const t = e.touches[0];
+      state.current.keys['_touchX'] = true as unknown as boolean;
+      (state.current.keys as Record<string, unknown>)['_touchPosX'] = t.clientX;
+      if (gameState !== 'PLAYING') {
+        state.current.keys['Space'] = true;
+        setTimeout(() => { state.current.keys['Space'] = false; }, 100);
+      } else {
+        state.current.keys['Space'] = true;
+      }
+    };
+    const handleTouchMove = (e: TouchEvent) => {
+      e.preventDefault();
+      const t = e.touches[0];
+      (state.current.keys as Record<string, unknown>)['_touchPosX'] = t.clientX;
+    };
+    const handleTouchEnd = (e: TouchEvent) => {
+      e.preventDefault();
+      state.current.keys['Space'] = false;
+      delete (state.current.keys as Record<string, unknown>)['_touchX'];
+    };
+
+    canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+    canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+    canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+
     const spawnEnemies = (lvl: number) => {
       const cols = Math.min(10, 5 + lvl);
       const rows = Math.min(5, 2 + Math.floor(lvl / 2));
@@ -207,6 +234,12 @@ export default function App() {
       }
       if (s.keys['ArrowRight'] || s.keys['KeyD']) {
         s.player.x = Math.min(canvas.width - s.player.width / 2, s.player.x + s.player.speed);
+      }
+      // Touch movement — smoothly follow finger X
+      if ((s.keys as Record<string, unknown>)['_touchX']) {
+        const targetX = (s.keys as Record<string, unknown>)['_touchPosX'] as number;
+        const dx = targetX - s.player.x;
+        s.player.x = Math.max(s.player.width / 2, Math.min(canvas.width - s.player.width / 2, s.player.x + dx * 0.18));
       }
 
       // Player Shooting
@@ -398,7 +431,8 @@ export default function App() {
         ctx.fillText('Press SPACE to Start', canvas.width / 2, canvas.height / 2 + 20);
         ctx.fillStyle = '#aaa';
         ctx.font = '16px "Space Mono"';
-        ctx.fillText('Move: A/D or Arrows | Shoot: SPACE/W/Up', canvas.width / 2, canvas.height / 2 + 60);
+        ctx.fillText('Move: A/D or Arrows | Shoot: SPACE', canvas.width / 2, canvas.height / 2 + 60);
+        ctx.fillText('Mobile: Tap & drag to move, auto-fires', canvas.width / 2, canvas.height / 2 + 90);
 
         if (s.keys['Space']) {
           audio.init();
@@ -534,6 +568,9 @@ export default function App() {
       window.removeEventListener('resize', resize);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      canvas.removeEventListener('touchstart', handleTouchStart);
+      canvas.removeEventListener('touchmove', handleTouchMove);
+      canvas.removeEventListener('touchend', handleTouchEnd);
       cancelAnimationFrame(animationFrameId);
     };
   }, [gameState, level, score]); // Only depend on states that dictate phase transitions, though ideally minimal
