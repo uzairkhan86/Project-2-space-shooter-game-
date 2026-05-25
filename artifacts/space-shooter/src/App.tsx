@@ -80,7 +80,7 @@ export default function App() {
 
   useEffect(() => {
     const img = new Image();
-    img.src = '/rocket.jpg';
+    img.src = '/rocket.png';
     img.onload = () => { rocketImgRef.current = img; };
     const eimg = new Image();
     eimg.src = '/enemy.webp';
