@@ -49,6 +49,25 @@ interface Powerup {
   radius: number;
 }
 
+const LS_KEY = 'neon_space_shooter_scores';
+
+function loadScores(): number[] {
+  try {
+    return JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveScore(s: number): number[] {
+  const scores = loadScores();
+  scores.push(s);
+  scores.sort((a, b) => b - a);
+  const top = scores.slice(0, 10);
+  localStorage.setItem(LS_KEY, JSON.stringify(top));
+  return top;
+}
+
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rocketImgRef = useRef<HTMLImageElement | null>(null);
@@ -57,6 +76,7 @@ export default function App() {
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
   const [level, setLevel] = useState(1);
+  const [highScores, setHighScores] = useState<number[]>(() => loadScores());
 
   useEffect(() => {
     const img = new Image();
@@ -340,11 +360,14 @@ export default function App() {
       explode(state.current.player.x, state.current.player.y, '#f00', 50);
       setLives(l => {
         if (l <= 1) {
+          setScore(prev => {
+            setHighScores(saveScore(prev));
+            return prev;
+          });
           setGameState('GAMEOVER');
           return 0;
         }
-        // Reset position and give invuln?
-        state.current.player.powerups.shield = 180; // 3 sec invuln
+        state.current.player.powerups.shield = 180;
         return l - 1;
       });
     };
@@ -515,6 +538,8 @@ export default function App() {
     };
   }, [gameState, level, score]); // Only depend on states that dictate phase transitions, though ideally minimal
 
+  const rank = highScores.indexOf(score);
+
   return (
     <div className="relative w-screen h-screen bg-black overflow-hidden select-none font-mono">
       <canvas ref={canvasRef} className="block w-full h-full" />
@@ -525,6 +550,11 @@ export default function App() {
             <div className="text-cyan-400 font-bold tracking-wider drop-shadow-[0_0_8px_rgba(0,255,255,0.8)]">
               SCORE: {score}
             </div>
+            {highScores[0] > 0 && (
+              <div className="text-yellow-300 text-xs tracking-wider opacity-80">
+                BEST: {highScores[0].toLocaleString()}
+              </div>
+            )}
             {state.current.scoreMultiplier > 1 && gameState === 'PLAYING' && (
               <div className="text-fuchsia-400 text-sm font-bold animate-pulse">
                 {state.current.scoreMultiplier}x COMBO!
@@ -547,6 +577,42 @@ export default function App() {
                 </svg>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Leaderboard overlay — shown on START and GAMEOVER */}
+      {(gameState === 'START' || gameState === 'GAMEOVER') && highScores.length > 0 && (
+        <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
+          <div
+            className="mt-48 w-72 rounded-lg border border-cyan-800 bg-black/80 backdrop-blur-sm px-6 py-5"
+            style={{ boxShadow: '0 0 24px rgba(0,255,255,0.15)' }}
+          >
+            <h2 className="text-center text-cyan-400 text-sm font-bold tracking-[0.25em] mb-4 drop-shadow-[0_0_6px_rgba(0,255,255,0.6)]">
+              HIGH SCORES
+            </h2>
+            <ol className="space-y-1.5">
+              {highScores.map((s, i) => {
+                const isNew = gameState === 'GAMEOVER' && i === rank && s === score;
+                return (
+                  <li
+                    key={i}
+                    data-testid={`score-row-${i}`}
+                    className={`flex items-center justify-between text-xs ${isNew ? 'text-yellow-300 font-bold' : 'text-gray-300'}`}
+                  >
+                    <span className={`w-6 text-right mr-3 ${i === 0 ? 'text-yellow-400' : i === 1 ? 'text-slate-300' : i === 2 ? 'text-amber-600' : 'text-gray-500'}`}>
+                      {i + 1}.
+                    </span>
+                    <span className="flex-1 tabular-nums tracking-wider">
+                      {s.toLocaleString()}
+                    </span>
+                    {isNew && (
+                      <span className="ml-2 text-yellow-300 animate-pulse text-xs">NEW</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         </div>
       )}
